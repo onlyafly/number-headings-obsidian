@@ -68,3 +68,23 @@ describe('startAtOrZerothInStyle', () => {
     expect(result).toStrictEqual({ style: 'I', value: '0' })
   })
 })
+
+describe('chinese numbering', () => {
+  test('makeNumberingString with Chinese tokens', () => {
+    const stack: NumberingToken[] = [
+      { style: '一', value: '一' },
+      { style: '一', value: '二' },
+      { style: '一', value: '三' }
+    ]
+    const result = makeNumberingString(stack)
+    expect(result).toBe(' 一.二.三')
+  })
+  test('startAtOrZerothInStyle with Chinese literal', () => {
+    const result = startAtOrZerothInStyle('三', '一')
+    expect(result).toStrictEqual({ style: '一', value: '二' })
+  })
+  test('startAtOrZerothInStyle with Arabic for Chinese style', () => {
+    const result = startAtOrZerothInStyle('3', '一')
+    expect(result).toStrictEqual({ style: '一', value: '二' })
+  })
+})

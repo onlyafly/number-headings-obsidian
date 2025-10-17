@@ -110,6 +110,11 @@ class NumberHeadingsPluginSettingTab extends PluginSettingTab {
       For example, 'I.A —' means headings will look like '## IV.A — Example Heading' (with Roman numerals)
     `
     })
+    ul3.createEl('li', {
+      text: `      
+      For example, '一.1' means top level headings will be numbered starting from '一' (Chinese numerals).
+    `
+    })
 
     const li100 = ul.createEl('li', {})
     li100.createEl('b', { text: 'Numbering off' })
@@ -162,7 +167,7 @@ class NumberHeadingsPluginSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName('Style for level 1 headings')
-      .setDesc('Defines the numbering style for level one headings. Valid values are 1 (for numbers) or A (for capital letters) or I (for Roman numerals).')
+      .setDesc('Defines the numbering style for level one headings. Valid values are 1 (for numbers) or A (for capital letters) or I (for Roman numerals) or 一 (for Chinese numerals).')
       .addText(text => text
         .setValue(this.plugin.settings.styleLevel1)
         .onChange(async (value) => {
@@ -172,7 +177,7 @@ class NumberHeadingsPluginSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName('Style for lower level headings (below level 1)')
-      .setDesc('Defines the numbering style for headings below level one. Valid values are 1 (for numbers) or A (for capital letters) or I (for Roman numerals).')
+      .setDesc('Defines the numbering style for headings below level one. Valid values are 1 (for numbers) or A (for capital letters) or I (for Roman numerals) or 一 (for Chinese numerals).')
       .addText(text => text
         .setValue(this.plugin.settings.styleLevelOther)
         .onChange(async (value) => {

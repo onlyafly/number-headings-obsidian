@@ -1,4 +1,4 @@
-import { isValidAlphabetNumberingValueString, isValidArabicNumberingValueString, isValidRomanNumberingValueString, NumberingStyle } from './numberingTokens'
+import { isValidAlphabetNumberingValueString, isValidArabicNumberingValueString, isValidRomanNumberingValueString, NumberingStyle, isValidChineseNumberingValueString } from './numberingTokens'
 
 export interface NumberHeadingsPluginSettings {
   skipTopLevel: boolean,
@@ -29,12 +29,12 @@ export const DEFAULT_SETTINGS: Readonly<NumberHeadingsPluginSettings> = {
 }
 
 export function isValidNumberingStyleString(s: string): boolean {
-  if (s === 'A' || s === '1' || s === 'I') return true
+  if (s === 'A' || s === '1' || s === 'I' || s === '一') return true
   return false
 }
 
 export function isValidNumberingValueString(s: string): boolean {
-  if (s === '' || isValidArabicNumberingValueString(s) || isValidAlphabetNumberingValueString(s) || isValidRomanNumberingValueString(s)) return true
+  if (s === '' || isValidArabicNumberingValueString(s) || isValidAlphabetNumberingValueString(s) || isValidRomanNumberingValueString(s) || isValidChineseNumberingValueString(s)) return true
   return false
 }
 

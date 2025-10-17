@@ -1,5 +1,7 @@
 # Number Headings Plugin for Obsidian
 
+[简体中文](README.zh-CN.md)
+
 Add numbers to headings in a doc with outline style numbering. For example, "1.1.2".
 
 ## How to install
