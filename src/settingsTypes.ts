@@ -11,7 +11,8 @@ export interface NumberHeadingsPluginSettings {
   contents: string,
   skipHeadings: string,
   startAt: string,
-  off: boolean
+  off: boolean,
+  language?: 'auto' | 'en' | 'zh-CN'
 }
 
 export const DEFAULT_SETTINGS: Readonly<NumberHeadingsPluginSettings> = {
@@ -25,7 +26,8 @@ export const DEFAULT_SETTINGS: Readonly<NumberHeadingsPluginSettings> = {
   contents: '',
   skipHeadings: '',
   startAt: '',
-  off: false
+  off: false,
+  language: 'auto'
 }
 
 export function isValidNumberingStyleString(s: string): boolean {

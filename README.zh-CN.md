@@ -79,4 +79,4 @@ number headings: first-level 1, start-at 2, max 6, A.1 —, auto, contents ^toc,
 
 ## 致谢
 
-本插件部分灵感与逻辑来源于 <https://github.com/hipstersmoothie/obsidian-plugin-toc>，感谢原作者与社区贡献！
+本插件修改自 <https://github.com/hipstersmoothie/obsidian-plugin-toc>，感谢原作者与社区贡献，还请前往原作者的库下载！
