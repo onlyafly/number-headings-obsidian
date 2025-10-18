@@ -35,4 +35,12 @@ describe('isValidNumberingValueString', () => {
     expect(isValidNumberingValueString('MCMXIV')).toBe(true)
     expect(isValidNumberingValueString('QQQ')).toBe(false)
   })
+  test('isValidNumberingValueString - Chinese', () => {
+    expect(isValidNumberingValueString('一', '一')).toBe(true)
+    expect(isValidNumberingValueString('三', '一')).toBe(true)
+    expect(isValidNumberingValueString('十', '一')).toBe(true)
+    expect(isValidNumberingValueString('十六', '一')).toBe(true)
+    expect(isValidNumberingValueString('A', '一')).toBe(false)
+  })
+
 })

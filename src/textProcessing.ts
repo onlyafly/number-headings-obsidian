@@ -5,33 +5,31 @@ import { isValidNumberingStyleString, isValidSeparator, NumberHeadingsPluginSett
 export type SupportFlags = {
   alphabet: boolean,
   roman: boolean,
+  chinese: boolean,
 }
 
 export function createSupportFlagsFromSettings(styleLevel1: string, styleLevelOther: string): SupportFlags {
   return {
     alphabet: styleLevel1 === 'A' || styleLevelOther === 'A',
-    roman: styleLevel1 === 'I' || styleLevelOther === 'I'
+    roman: styleLevel1 === 'I' || styleLevelOther === 'I',
+    chinese: styleLevel1 === '一' || styleLevelOther === '一'
   }
 }
 
 // Get the regex for the header string, based on the support flags. The generated regex is used to find the range of the header prefix.
 // The regex is generated dynamically, because the regex is different depending on the support flags.
 function getRegexForHeaderString(flags: SupportFlags): RegExp {
-  if (flags.alphabet && flags.roman) {
-    // Regex to match the heading prefix, including the space after the hash(es), but not the heading text
-    return /^\s{0,4}#+( )?([0-9]+\.|[A-Z]\.|[IVXLCDM]+\.)*([0-9]+|[A-Z]|[IVXLCDM]+)?( )?[)—:.-]?( )+/g
-  } else if (!flags.alphabet && flags.roman) {
-    // Regex to match the heading prefix, including the space after the hash(es), but not the heading text
-    return /^\s{0,4}#+( )?([0-9]+\.|[IVXLCDM]+\.)*([0-9]+|[IVXLCDM]+)?( )?[)—:.-]?( )+/g
-  } else if (flags.alphabet && !flags.roman) {
-    // Regex to match the heading prefix, including the space after the hash(es), but not the heading text
-    return /^\s{0,4}#+( )?([0-9]+\.|[A-Z]\.)*([0-9]+|[A-Z])?( )?[)—:.-]?( )+/g
-  } else if (!flags.alphabet && !flags.roman) {
-    // Regex to match the heading prefix, including the space after the hash(es), but not the heading text
-    return /^\s{0,4}#+( )?([0-9]+\.)*([0-9]+)?( )?[)—:.-]?( )+/g
-  }
+  const parts: string[] = ['[0-9]+']
+  if (flags.alphabet) parts.push('[A-Z]')
+  if (flags.roman) parts.push('[IVXLCDM]+')
+  if (flags.chinese) parts.push('[一二三四五六七八九十百千万亿〇零]+')
 
-  throw new Error('Unexpected combination of support flags')
+  const alternation = parts.join('|')
+  const repeated = `(${alternation}\.)*`
+  const finalToken = `(${alternation})?`
+
+  // Regex to match the heading prefix, including the space after the hash(es), but not the heading text
+  return new RegExp(`^\\s{0,4}#+( )?${repeated}${finalToken}( )?[)—:.-]?( )+`, 'g')
 }
 
 // Find the range of the heading prefix, including the space after any numbering, but not the heading text

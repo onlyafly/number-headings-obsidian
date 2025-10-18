@@ -40,6 +40,17 @@ describe('heading prefix range finding', () => {
     expect(findRangeInHeaderString('# 4) Foo bar', 42, defaultSupportFlags)?.to.ch).toBe(5)
     expect(findRangeInHeaderString('# 4 ) Foo bar', 42, defaultSupportFlags)?.to.ch).toBe(6)
   })
+  test('chinese numerals', () => {
+    const flagsWithChinese: SupportFlags = { alphabet: true, roman: true, chinese: true }
+    expect(findRangeInHeaderString('# 一.二.三 - Foo bar', 42, flagsWithChinese)?.to.ch).toBe(12)
+    expect(findRangeInHeaderString('### 十一.二 - Title', 42, flagsWithChinese)?.to.ch).toBe(11)
+  })
+
+  test('do not support chinese', () => {
+    expect(findRangeInHeaderString('# 一 am the very model', 42, { roman: false, alphabet: true, chinese: false })?.to.ch).toBe(4)
+    expect(findRangeInHeaderString('# 一 am the very model', 42, { roman: false, alphabet: false, chinese: false })?.to.ch).toBe(2)
+    expect(findRangeInHeaderString('# 一 am the very model', 42, { roman: true, alphabet: true, chinese: true })?.to.ch).toBe(4)
+  })
 })
 
 // Generate an clean settings object for testing
