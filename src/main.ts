@@ -33,14 +33,14 @@ class NumberHeadingsPluginSettingTab extends PluginSettingTab {
     - Example Alias
     tags:
     - example-tag
-    number headings: first-level 1, start-at 2, max 6, 1.1, auto, contents ^toc
+    number headings: first-level 1, start-at 2, max 6, A.|I.|1.|a)|aa), auto, contents ^toc
     ---`
     })
 
     containerEl.createEl('div', {
       text: `
-      The 'number headings' front matter key is used to store numbering settings specific to the file. There are four possible options
-      in the value to the right of the colon, separated by commas.
+      The 'number headings' front matter key is used to store numbering settings specific to the file. The value to the right of the
+      colon is a comma-separated list of settings and a numbering style format.
     `
     })
 
@@ -74,13 +74,17 @@ class NumberHeadingsPluginSettingTab extends PluginSettingTab {
     li5.createEl('b', { text: 'Numbering style' })
     li5.createEl('span', {
       text: `:
-      A style text like '1.1', 'A.1', '_.1.1', or 'A.I.1.a' tells the plugin how to format the headings.
-      Each dot-separated token sets the style for that heading level (the last token repeats for all deeper levels).
-      If a style string ends with '.' (a dot), ':' (a colon), '-' (a dash), '—' (an emdash), or ')' (a right parenthesis), the heading numbers will be separated from the heading title
-      with that symbol.`
+      You can use either the recommended per-level format (pipe-separated), such as 'A.|I.|1.|a)|aa)', or the legacy dot-separated
+      format, such as '1.1', 'A.1', '_.1.1', or 'A.I.1.a'. In per-level format, each level token can include its own separator.
+      In legacy format, the last token repeats for deeper levels and an optional trailing separator applies globally.`
     })
 
     const ul3 = li5.createEl('ul', {})
+    ul3.createEl('li', {
+      text: `      
+      For example, 'A.|I.|1.|a)|aa)' means level 1: A., level 2: I., level 3: 1., level 4: a), level 5+: aa) — German legal style.
+    `
+    })
     ul3.createEl('li', {
       text: `      
       For example, '1.1' means both top level and other headings will be numbered starting from '1'.
