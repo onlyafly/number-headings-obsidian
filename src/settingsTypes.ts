@@ -1,4 +1,4 @@
-import { isValidAlphabetNumberingValueString, isValidArabicNumberingValueString, isValidRomanNumberingValueString, NumberingStyle } from './numberingTokens'
+import { isValidAlphabetDoubleNumberingValueString, isValidAlphabetLowerNumberingValueString, isValidAlphabetNumberingValueString, isValidArabicNumberingValueString, isValidRomanNumberingValueString, NumberingStyle } from './numberingTokens'
 
 export interface NumberHeadingsPluginSettings {
   skipTopLevel: boolean,
@@ -6,6 +6,10 @@ export interface NumberHeadingsPluginSettings {
   maxLevel: number,
   styleLevel1: NumberingStyle,
   styleLevelOther: NumberingStyle,
+  /** Per-level styles (index 0 = heading level 1). When non-empty, overrides styleLevel1/styleLevelOther. */
+  styleLevels: NumberingStyle[],
+  /** Per-level separators (index 0 = heading level 1). Used only when styleLevels is non-empty. */
+  separatorLevels: string[],
   auto: boolean,
   separator: string,
   contents: string,
@@ -20,6 +24,8 @@ export const DEFAULT_SETTINGS: Readonly<NumberHeadingsPluginSettings> = {
   maxLevel: 6,
   styleLevel1: '1',
   styleLevelOther: '1',
+  styleLevels: [],
+  separatorLevels: [],
   auto: false,
   separator: '',
   contents: '',
@@ -29,12 +35,12 @@ export const DEFAULT_SETTINGS: Readonly<NumberHeadingsPluginSettings> = {
 }
 
 export function isValidNumberingStyleString(s: string): boolean {
-  if (s === 'A' || s === '1' || s === 'I') return true
+  if (s === 'A' || s === 'a' || s === 'aa' || s === '1' || s === 'I') return true
   return false
 }
 
 export function isValidNumberingValueString(s: string): boolean {
-  if (s === '' || isValidArabicNumberingValueString(s) || isValidAlphabetNumberingValueString(s) || isValidRomanNumberingValueString(s)) return true
+  if (s === '' || isValidArabicNumberingValueString(s) || isValidAlphabetNumberingValueString(s) || isValidAlphabetLowerNumberingValueString(s) || isValidAlphabetDoubleNumberingValueString(s) || isValidRomanNumberingValueString(s)) return true
   return false
 }
 

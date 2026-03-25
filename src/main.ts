@@ -4,7 +4,7 @@ import { getFrontMatterSettingsOrAlternative, saveSettingsToFrontMatter } from '
 import { showNumberingDoneMessage } from './messages'
 import { removeHeadingNumbering, updateHeadingNumbering, updateTableOfContents } from './numbering'
 import { NumberingStyle } from './numberingTokens'
-import { DEFAULT_SETTINGS, NumberHeadingsPluginSettings } from './settingsTypes'
+import { DEFAULT_SETTINGS, NumberHeadingsPluginSettings, isValidNumberingStyleString } from './settingsTypes'
 
 class NumberHeadingsPluginSettingTab extends PluginSettingTab {
   plugin: NumberHeadingsPlugin
@@ -74,7 +74,8 @@ class NumberHeadingsPluginSettingTab extends PluginSettingTab {
     li5.createEl('b', { text: 'Numbering style' })
     li5.createEl('span', {
       text: `:
-      A style text like '1.1', 'A.1', or '_.1.1' tells the plugin how to format the headings.
+      A style text like '1.1', 'A.1', '_.1.1', or 'A.I.1.a' tells the plugin how to format the headings.
+      Each dot-separated token sets the style for that heading level (the last token repeats for all deeper levels).
       If a style string ends with '.' (a dot), ':' (a colon), '-' (a dash), '—' (an emdash), or ')' (a right parenthesis), the heading numbers will be separated from the heading title
       with that symbol.`
     })
@@ -93,6 +94,11 @@ class NumberHeadingsPluginSettingTab extends PluginSettingTab {
     ul3.createEl('li', {
       text: `      
       For example, '_.A.1' means top level headings will NOT be numbered, but the next levels will be numbered with letters and numbers.
+    `
+    })
+    ul3.createEl('li', {
+      text: `      
+      For example, 'A.I.1.a' means level 1: A, level 2: I (Roman), level 3: 1, level 4+: a (lowercase) — German legal style.
     `
     })
     ul3.createEl('li', {
@@ -161,8 +167,56 @@ class NumberHeadingsPluginSettingTab extends PluginSettingTab {
         }))
 
     new Setting(containerEl)
-      .setName('Style for level 1 headings')
-      .setDesc('Defines the numbering style for level one headings. Valid values are 1 (for numbers) or A (for capital letters) or I (for Roman numerals).')
+      .setName('Per-level numbering style')
+      .setDesc('Defines style and separator for each heading level, separated by | (pipe). Each token is a style (A, I, 1, a, aa) followed by an optional separator (. or )). The last token repeats for deeper levels. Leave empty to use legacy mode. Examples: "A.|I.|1.|a)|aa)" for German legal style, "1.|1." for plain numbers.')
+      .addText(text => text
+        .setPlaceholder('e.g. A.|I.|1.|a)|aa)')
+        .setValue((() => {
+          const { styleLevels, separatorLevels } = this.plugin.settings
+          if (!styleLevels || styleLevels.length === 0) return ''
+          return styleLevels.map((s, i) => s + (separatorLevels[i] ?? '')).join('|')
+        })())
+        .onChange(async (value) => {
+          const trimmed = value.trim()
+          if (trimmed === '') {
+            this.plugin.settings.styleLevels = []
+            this.plugin.settings.separatorLevels = []
+          } else if (trimmed.includes('|')) {
+            const levelConfigs = trimmed.split('|').filter(s => s.length > 0)
+            const styles: NumberingStyle[] = []
+            const seps: string[] = []
+            for (const config of levelConfigs) {
+              const lastChar = config.slice(-1)
+              const sep = (lastChar === '.' || lastChar === ')' || lastChar === ':' || lastChar === '-' || lastChar === '—') ? lastChar : ''
+              const style = sep ? config.slice(0, -1) : config
+              if (isValidNumberingStyleString(style)) {
+                styles.push(style as NumberingStyle)
+                seps.push(sep)
+              }
+            }
+            if (styles.length >= 1) {
+              this.plugin.settings.styleLevels = styles
+              this.plugin.settings.separatorLevels = seps
+              this.plugin.settings.styleLevel1 = styles[0]
+              this.plugin.settings.styleLevelOther = styles[styles.length - 1]
+              this.plugin.settings.separator = seps[0] ?? ''
+            }
+          } else {
+            // Legacy dot-separated format fallback (e.g. "A.I.1.a")
+            const parts = trimmed.replace(/[.):\-—]+$/, '').split('.').filter(p => isValidNumberingStyleString(p))
+            if (parts.length >= 2) {
+              this.plugin.settings.styleLevels = parts as NumberingStyle[]
+              this.plugin.settings.separatorLevels = []
+              this.plugin.settings.styleLevel1 = parts[0] as NumberingStyle
+              this.plugin.settings.styleLevelOther = parts[parts.length - 1] as NumberingStyle
+            }
+          }
+          await this.plugin.saveSettings()
+        }))
+
+    new Setting(containerEl)
+      .setName('Style for level 1 headings (legacy, ignored when per-level style is set)')
+      .setDesc('Defines the numbering style for level one headings. Valid values are 1 (numbers), A (uppercase letters), a (lowercase letters), or I (Roman numerals).')
       .addText(text => text
         .setValue(this.plugin.settings.styleLevel1)
         .onChange(async (value) => {
@@ -171,8 +225,8 @@ class NumberHeadingsPluginSettingTab extends PluginSettingTab {
         }))
 
     new Setting(containerEl)
-      .setName('Style for lower level headings (below level 1)')
-      .setDesc('Defines the numbering style for headings below level one. Valid values are 1 (for numbers) or A (for capital letters) or I (for Roman numerals).')
+      .setName('Style for lower level headings (legacy, ignored when per-level style is set)')
+      .setDesc('Defines the numbering style for headings below level one. Valid values are 1 (numbers), A (uppercase letters), a (lowercase letters), or I (Roman numerals).')
       .addText(text => text
         .setValue(this.plugin.settings.styleLevelOther)
         .onChange(async (value) => {

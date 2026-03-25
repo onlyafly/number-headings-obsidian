@@ -75,8 +75,9 @@ export function showNumberingDoneMessage(app: App, settings: NumberHeadingsPlugi
 First heading level: ${settings.firstLevel}
 Start numbering first heading at: ${settings.startAt}
 Maximum heading level: ${settings.maxLevel}
-Style for level 1 headings: ${settings.styleLevel1}
-Style for lower level headings (below level 1): ${settings.styleLevelOther}
+${settings.styleLevels && settings.styleLevels.length > 0
+  ? `Numbering style (per level): ${settings.styleLevels.join('.')}`
+  : `Style for level 1 headings: ${settings.styleLevel1}\nStyle for lower level headings (below level 1): ${settings.styleLevelOther}`}
 Separator: ${settings.separator}
 Table of Contents Anchor: ${settings.contents}
 Skip Headings Anchor: ${settings.skipHeadings}`,
