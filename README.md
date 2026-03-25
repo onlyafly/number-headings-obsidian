@@ -1,6 +1,6 @@
 # Number Headings Plugin for Obsidian
 
-Add numbers to headings in a doc with outline style numbering. For example, "1.1.2".
+Add numbering to headings in an outline style. Examples include `1.1.2`, `A.I.1`, or `A.|I.|1.|a)|aa)` depending on your preferred format.
 
 ## How to install
 
@@ -27,9 +27,132 @@ To use this plugin:
 
 You can also assign the commands to hotkeys for easy usage.
 
-See the settings page for the plugin for detailed instructions on the various settings you can use with the plugin.
+## Global settings
+
+Open **Settings → Number Headings** to configure the plugin for all documents.
+
+| Setting | Description |
+| --- | --- |
+| **Per-level numbering style** | Style and separator for each heading level, pipe-separated (e.g. `A.\|I.\|1.\|a)\|aa)`). Recommended — when set, this overrides all three legacy style/separator fields below. |
+| **First heading level** | Heading level at which numbering starts (1–6). |
+| **Maximum heading level** | Deepest heading level that is numbered (1–6). |
+| **Start numbering at** | Initial value for the top-level counter (e.g. `1`, `A`, `i`). |
+| **Skip top heading level** | When enabled, level 1 headings are not numbered. |
+| **Automatic numbering** | When enabled, headings are re-numbered automatically on every document change. |
+| **Table of Contents Anchor** | Block-ID of the heading under which a table of contents should be inserted (e.g. `^toc`). |
+| **Skip Headings Anchor** | Block-ID of headings that should not be numbered (e.g. `^skipped`). |
+
+**Legacy settings** (only used when *Per-level numbering style* is empty):
+
+| Setting | Description |
+| --- | --- |
+| **Style for level 1 headings** | Numbering style for the top-level heading: `1`, `A`, `a`, `aa`, or `I`. |
+| **Style for lower level headings** | Numbering style for all deeper headings: `1`, `A`, `a`, `aa`, or `I`. |
+| **Separator style** | Symbol between the number and the heading text: *(none)*, `.`, `:`, `-`, `—`, `)` — optionally preceded by a space. In the per-level format, separators are embedded directly in each level token and this setting is ignored. |
+
+The global settings apply to every document that does not have its own front matter configuration (see below).
+
+## Per-document configuration via front matter
+
+> **Power users:** You can override the global settings for a specific document using YAML front matter. The easiest way to generate the correct syntax is to configure the plugin via the settings panel and then run the **"Save settings to front matter"** command — it will write the current configuration into the front matter for you.
+
+Add a `number headings` key to the document's YAML front matter. The value is a comma-separated string; the order of parts does not matter:
+
+```yaml
+---
+number headings: first-level 1, max 6, A.|I.|1.|a)|aa)
+---
+```
+
+### Available parts
+
+| Part | Example | Description |
+| --- | --- | --- |
+| `off` | `off` | Disable numbering entirely for this document |
+| `auto` | `auto` | Re-number automatically whenever the document is modified |
+| `first-level N` | `first-level 2` | Start numbering at heading level N (1–6) |
+| `max N` | `max 4` | Stop numbering below heading level N (1–6) |
+| `start-at VALUE` | `start-at 3` | Start the top-level counter at a specific value (e.g. `1`, `A`, `i`) |
+| `contents ^id` | `contents ^toc` | Block-ID of the heading that contains the table of contents |
+| `skip ^id` | `skip ^nosection` | Block-ID of a heading that should not be numbered |
+| *style string* | `1.1` or `A.\|I.\|1.\|a)` | Numbering style — see below |
+
+### Style string formats
+
+#### Simple format (two styles, same separator on all levels)
+
+```
+<style1>.<styleN><separator>
+```
+
+`style1` applies to the first heading level; `styleN` applies to all deeper levels. Example:
+
+| Style string | Result |
+| --- | --- |
+| `1.1` | `1.`, `1.1.`, `1.1.1.` |
+| `A.1` | `A.`, `A.1.`, `A.1.1.` |
+| `_.1.1` | Level 1 skipped, then `1.`, `1.1.` |
+
+#### Per-level format (individual style and separator per level) — recommended
+
+```
+<style1><sep1>|<style2><sep2>|<style3><sep3>|…
+```
+
+Each segment consists of a numbering style immediately followed by its separator. Levels are separated by `|`. This format allows every heading level to have its own numbering style **and** its own separator.
+
+| Numbering style | Meaning |
+| --- | --- |
+| `1` | Arabic numerals (1, 2, 3 …) |
+| `A` | Uppercase letters (A, B, C …) |
+| `a` | Lowercase letters (a, b, c …) |
+| `aa` | Double lowercase letters (aa, bb, cc …) |
+| `I` | Roman numerals (I, II, III …) |
+
+Supported separators: *(none)*, `.`, ` .`, `:`, ` :`, `-`, ` -`, `—`, ` —`, `)`, ` )`
+
+Prefix a `_|` to skip the first heading level (same effect as `_` in the simple format).
+
+### Example: German legal outline (Deutsche juristische Gliederung)
+
+German legal writing uses a specific outline scheme: capital letters → Roman numerals → Arabic numerals → lowercase letters → double lowercase letters. The correct configuration is:
+
+```yaml
+---
+number headings: first-level 1, max 6, A.|I.|1.|a)|aa)
+---
+```
+
+This produces the following heading numbering:
+
+```
+# A.          ← Heading level 1
+## I.         ← Heading level 2
+### 1.        ← Heading level 3
+#### a)       ← Heading level 4
+##### aa)     ← Heading level 5
+```
+
+### Legacy front matter keys (backwards-compatible)
+
+Older versions of this plugin used individual front matter keys. These are still supported but deprecated. Use the compact `number headings` key described above instead.
+
+| Legacy key | Replaced by |
+| --- | --- |
+| `number-headings-auto` | `auto` part in the value string |
+| `number-headings-max-level` | `max N` part |
+| `number-headings-skip-top-level` | `_` prefix in the style string |
+| `number-headings-style-level-1` | first segment of the style string |
+| `number-headings-style-level-other` | last segment of the style string |
+
+Very old documents may also use a `header-numbering-*` prefix (e.g. `header-numbering-auto`). These are equivalent and equally supported.
 
 ## Version History
+
+### 1.17.0 (Unreleased)
+
+* Added per-level numbering style format with per-level separators in compact front matter values (for example: `A.|I.|1.|a)|aa)`).
+* Improved README documentation for global settings vs per-document front matter, including legacy compatibility notes and German legal outline examples.
 
 ### 1.16.0 (Oct 3, 2023)
 
