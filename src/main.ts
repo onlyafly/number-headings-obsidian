@@ -1,6 +1,6 @@
 import { App, Plugin, PluginSettingTab, Setting } from 'obsidian'
-import { getViewInfo, isViewActive } from './activeViewHelpers'
-import { getFrontMatterSettingsOrAlternative, saveSettingsToFrontMatter } from './frontMatter'
+import { getEffectiveSettings, getViewInfo, isViewActive } from './activeViewHelpers'
+import { saveSettingsToFrontMatter } from './frontMatter'
 import { showNumberingDoneMessage } from './messages'
 import { removeHeadingNumbering, updateHeadingNumbering, updateTableOfContents } from './numbering'
 import { NumberingStyle } from './numberingTokens'
@@ -220,6 +220,24 @@ class NumberHeadingsPluginSettingTab extends PluginSettingTab {
           this.plugin.settings.skipHeadings = value
           await this.plugin.saveSettings()
         }))
+
+    new Setting(containerEl)
+      .setName('Excluded folders')
+      .setDesc('Folder paths, one per line, that should never be numbered. Notes inside these folders behave as if they had \'number headings: off\' in their front matter. Paths are relative to the vault root, for example: journal/private')
+      .addTextArea(text => {
+        text.inputEl.rows = 4
+        text.inputEl.style.width = '100%'
+        return text
+          .setPlaceholder('folder/subfolder')
+          .setValue(this.plugin.settings.excludedFolders.join('\n'))
+          .onChange(async (value) => {
+            this.plugin.settings.excludedFolders = value
+              .split('\n')
+              .map(line => line.trim())
+              .filter(line => line.length > 0)
+            await this.plugin.saveSettings()
+          })
+      })
   }
 }
 
@@ -240,7 +258,7 @@ export default class NumberHeadingsPlugin extends Plugin {
 
         const viewInfo = getViewInfo(this.app)
         if (viewInfo) {
-          const settings = getFrontMatterSettingsOrAlternative(viewInfo.data, this.settings)
+          const settings = getEffectiveSettings(viewInfo, this.settings)
           if (settings.off) return false
 
           updateHeadingNumbering(viewInfo, settings)
@@ -265,7 +283,7 @@ export default class NumberHeadingsPlugin extends Plugin {
 
         const viewInfo = getViewInfo(this.app)
         if (viewInfo) {
-          const settings = getFrontMatterSettingsOrAlternative(viewInfo.data, this.settings)
+          const settings = getEffectiveSettings(viewInfo, this.settings)
           if (settings.off) return false
 
           updateHeadingNumbering(viewInfo, settings)
@@ -306,7 +324,7 @@ export default class NumberHeadingsPlugin extends Plugin {
         const viewInfo = getViewInfo(this.app)
         const file = this.app.workspace.getActiveFile()
         if (viewInfo && file) {
-          const settings = getFrontMatterSettingsOrAlternative(viewInfo.data, this.settings)
+          const settings = getEffectiveSettings(viewInfo, this.settings)
           saveSettingsToFrontMatter(this.app.fileManager, file, settings)
         }
 
@@ -319,7 +337,7 @@ export default class NumberHeadingsPlugin extends Plugin {
     this.registerInterval(window.setInterval(() => {
       const viewInfo = getViewInfo(this.app)
       if (viewInfo) {
-        const settings = getFrontMatterSettingsOrAlternative(viewInfo.data, this.settings)
+        const settings = getEffectiveSettings(viewInfo, this.settings)
 
         if (settings.off) return
 
