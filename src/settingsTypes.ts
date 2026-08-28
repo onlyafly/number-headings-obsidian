@@ -36,6 +36,7 @@ export const DEFAULT_SETTINGS: Readonly<NumberHeadingsPluginSettings> = {
 
 export function isValidNumberingStyleString(s: string): boolean {
   if (s === 'A' || s === 'a' || s === 'aa' || s === '1' || s === 'I') return true
+  if (s === '(A)' || s === '(a)' || s === '(aa)' || s === '(1)' || s === '(I)') return true
   return false
 }
 
@@ -50,7 +51,7 @@ export function isValidFlag(f: unknown): boolean {
 }
 
 export function isValidFirstOrMaxLevel(x: unknown): boolean {
-  if (typeof x === 'number' && x >= 1 && x <= 6) return true
+  if (typeof x === 'number' && x >= 1 && x <= 8) return true
   return false
 }
 

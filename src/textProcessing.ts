@@ -8,12 +8,20 @@ export type SupportFlags = {
   roman: boolean,
 }
 
+function normalizeStyleTokenForFlags(style: string): string {
+  if (style.startsWith('(') && style.endsWith(')')) {
+    return style.slice(1, -1)
+  }
+  return style
+}
+
 export function createSupportFlagsFromSettings(styleLevel1: string, styleLevelOther: string, styleLevels: string[] = []): SupportFlags {
   const allStyles = styleLevels.length > 0 ? styleLevels : [styleLevel1, styleLevelOther]
+  const normalized = allStyles.map(normalizeStyleTokenForFlags)
   return {
-    alphabet: allStyles.some(s => s === 'A'),
-    alphabetLower: allStyles.some(s => s === 'a' || s === 'aa'),
-    roman: allStyles.some(s => s === 'I'),
+    alphabet: normalized.some(s => s === 'A'),
+    alphabetLower: normalized.some(s => s === 'a' || s === 'aa'),
+    roman: normalized.some(s => s === 'I'),
   }
 }
 
@@ -36,7 +44,9 @@ function getRegexForHeaderString(flags: SupportFlags): RegExp {
   }
 
   // Regex: hashes, optional space, repeating "segment." groups, optional final segment, optional space, optional separator, trailing space(s)
-  const pattern = `^\\s{0,4}#+( )?((?:${contSegs})\\.)*(${lastSeg})?( )?[)—:.-]?( )+`
+  // Parenthesized forms like (1), (a), (aa) are also valid numbering tokens in legal outline styles.
+  const parenthesizedSegs = [numSeg, upSeg, loSeg, roSeg].filter(Boolean).map(s => `\\(${s}\\)`).join('|')
+  const pattern = `^\\s{0,4}#+( )?((?:${contSegs}|${parenthesizedSegs})\\.)*(${lastSeg}|${parenthesizedSegs})?( )?[)—:.-]?( )+`
   return new RegExp(pattern, 'g')
 }
 
@@ -86,9 +96,16 @@ export function updateSettingsFromFrontMatterFormatPart(part: string, settings: 
 
     for (let i = startIdx; i < levelConfigs.length; i++) {
       const config = levelConfigs[i]
-      const lastChar = config.slice(-1)
-      const sep = isValidSeparator(lastChar) ? lastChar : ''
-      const style = sep ? config.slice(0, -1) : config
+      const isParenthesizedStyle = ['(1)', '(A)', '(a)', '(aa)', '(I)'].includes(config)
+      let sep = ''
+      let style = config
+
+      if (!isParenthesizedStyle) {
+        const lastChar = config.slice(-1)
+        sep = isValidSeparator(lastChar) ? lastChar : ''
+        style = sep ? config.slice(0, -1) : config
+      }
+
       if (isValidNumberingStyleString(style)) {
         styles.push(style as NumberingStyle)
         seps.push(sep)

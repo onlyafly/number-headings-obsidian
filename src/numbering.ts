@@ -177,7 +177,8 @@ export const updateHeadingNumbering = (
     if (settings.styleLevels && settings.styleLevels.length > 0) {
       // Non-cumulative mode: each heading shows only its own level's token
       const currentToken = numberingStack[numberingStack.length - 1]
-      prefixString = makeSingleTokenNumberingString(currentToken)
+      const currentStyle = getStyleForLevel(settings, level)
+      prefixString = makeSingleTokenNumberingString(currentToken, currentStyle)
       sep = getSeparatorForLevel(settings, level)
     } else {
       // Legacy cumulative mode: concatenate all levels (e.g. 1.2.3)

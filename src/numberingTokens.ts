@@ -21,8 +21,16 @@ export type NumberingTokenRoman = {
   style: 'I'
   value: string
 }
-export type NumberingStyle = '1' | 'A' | 'a' | 'aa' | 'I'
+export type NumberingStyleBase = '1' | 'A' | 'a' | 'aa' | 'I'
+export type NumberingStyle = NumberingStyleBase | '(1)' | '(A)' | '(a)' | '(aa)' | '(I)'
 export type NumberingValue = number | string
+
+export function normalizeNumberingStyle(style: NumberingStyle): NumberingStyleBase {
+  if (style.startsWith('(') && style.endsWith(')')) {
+    return style.slice(1, -1) as NumberingStyleBase
+  }
+  return style as NumberingStyleBase
+}
 
 // Validates the string using a regex to ensure is is a valid arabic numbering value
 export function isValidArabicNumberingValueString(s: string): boolean {
@@ -69,7 +77,7 @@ function printableNumberingToken(t: NumberingToken): string {
 }
 
 export function zerothNumberingTokenInStyle(style: NumberingStyle): NumberingToken {
-  switch (style) {
+  switch (normalizeNumberingStyle(style)) {
     case '1':
       return { style: '1', value: 0 }
     case 'A':
@@ -80,11 +88,13 @@ export function zerothNumberingTokenInStyle(style: NumberingStyle): NumberingTok
       return { style: 'aa', value: 'zz' }
     case 'I':
       return { style: 'I', value: '0' }
+    default:
+      throw new Error(`Unsupported numbering style: ${style}`)
   }
 }
 
 export function firstNumberingTokenInStyle(style: NumberingStyle): NumberingToken {
-  switch (style) {
+  switch (normalizeNumberingStyle(style)) {
     case '1':
       return { style: '1', value: 1 }
     case 'A':
@@ -95,6 +105,8 @@ export function firstNumberingTokenInStyle(style: NumberingStyle): NumberingToke
       return { style: 'aa', value: 'aa' }
     case 'I':
       return { style: 'I', value: 'I' }
+    default:
+      throw new Error(`Unsupported numbering style: ${style}`)
   }
 }
 
@@ -156,41 +168,50 @@ export function makeNumberingString(numberingStack: NumberingToken[]): string {
 }
 
 export function startAtOrZerothInStyle(startAtSettingString: string, style: NumberingStyle): NumberingToken {
-  if (startAtSettingString === '') return zerothNumberingTokenInStyle(style)
+  const normalizedStyle = normalizeNumberingStyle(style)
+  if (startAtSettingString === '') return zerothNumberingTokenInStyle(normalizedStyle)
 
   let firstNumberingTokenFromSetting: NumberingToken
 
-  switch (style) {
+  switch (normalizedStyle) {
     case '1':
-      if (!isValidArabicNumberingValueString(startAtSettingString)) return zerothNumberingTokenInStyle(style)
+      if (!isValidArabicNumberingValueString(startAtSettingString)) return zerothNumberingTokenInStyle(normalizedStyle)
 
       firstNumberingTokenFromSetting = { style: '1', value: parseInt(startAtSettingString) }
       break
     case 'A':
-      if (!isValidAlphabetNumberingValueString(startAtSettingString)) return zerothNumberingTokenInStyle(style)
+      if (!isValidAlphabetNumberingValueString(startAtSettingString)) return zerothNumberingTokenInStyle(normalizedStyle)
 
       firstNumberingTokenFromSetting = { style: 'A', value: startAtSettingString }
       break
     case 'a':
-      if (!isValidAlphabetLowerNumberingValueString(startAtSettingString)) return zerothNumberingTokenInStyle(style)
+      if (!isValidAlphabetLowerNumberingValueString(startAtSettingString)) return zerothNumberingTokenInStyle(normalizedStyle)
 
       firstNumberingTokenFromSetting = { style: 'a', value: startAtSettingString }
       break
     case 'aa':
-      if (!isValidAlphabetDoubleNumberingValueString(startAtSettingString)) return zerothNumberingTokenInStyle(style)
+      if (!isValidAlphabetDoubleNumberingValueString(startAtSettingString)) return zerothNumberingTokenInStyle(normalizedStyle)
 
       firstNumberingTokenFromSetting = { style: 'aa', value: startAtSettingString }
       break
     case 'I':
-      if (!isValidRomanNumberingValueString(startAtSettingString)) return zerothNumberingTokenInStyle(style)
+      if (!isValidRomanNumberingValueString(startAtSettingString)) return zerothNumberingTokenInStyle(normalizedStyle)
       firstNumberingTokenFromSetting = { style: 'I', value: startAtSettingString }
       break
+    default:
+      throw new Error(`Unsupported numbering style: ${style}`)
   }
 
   // Convert the first numbering token to a zeroth numbering token
   return previousNumberingToken(firstNumberingTokenFromSetting)
 }
 
-export function makeSingleTokenNumberingString(token: NumberingToken): string {
-  return ' ' + printableNumberingToken(token)
+export function makeSingleTokenNumberingString(token: NumberingToken, style: NumberingStyle = token.style): string {
+  const value = printableNumberingToken(token)
+
+  if (style.startsWith('(') && style.endsWith(')')) {
+    return ' (' + value + ')'
+  }
+
+  return ' ' + value
 }

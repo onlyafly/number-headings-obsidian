@@ -172,4 +172,13 @@ describe('updateSettingsFromFrontMatterFormatPart', () => {
     expect(s.styleLevels).toEqual(['A', 'I'])
     expect(s.separatorLevels).toEqual(['.', '.'])
   })
+  test('new pipe format with parenthesized legal style levels', () => {
+    const s = updateSettingsFromFrontMatterFormatPart('A.|I.|1.|a)|aa)|(1)', createBasicSettings())
+    expect(s.skipTopLevel).toBe(false)
+    expect(s.styleLevels).toEqual(['A', 'I', '1', 'a', 'aa', '(1)'])
+    expect(s.separatorLevels).toEqual(['.', '.', '.', ')', ')', ''])
+    expect(s.styleLevel1).toBe('A')
+    expect(s.styleLevelOther).toBe('(1)')
+    expect(s.separator).toBe('.')
+  })
 })

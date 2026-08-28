@@ -140,7 +140,7 @@ class NumberHeadingsPluginSettingTab extends PluginSettingTab {
       .setName('First heading level')
       .setDesc('First heading level to number.')
       .addSlider(slider => slider
-        .setLimits(1, 6, 1)
+        .setLimits(1, 8, 1)
         .setValue(this.plugin.settings.firstLevel)
         .setDynamicTooltip()
         .onChange(async (value) => {
@@ -162,7 +162,7 @@ class NumberHeadingsPluginSettingTab extends PluginSettingTab {
       .setName('Maximum heading level')
       .setDesc('Maximum heading level to number.')
       .addSlider(slider => slider
-        .setLimits(1, 6, 1)
+        .setLimits(1, 8, 1)
         .setValue(this.plugin.settings.maxLevel)
         .setDynamicTooltip()
         .onChange(async (value) => {
@@ -172,9 +172,9 @@ class NumberHeadingsPluginSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName('Per-level numbering style')
-      .setDesc('Defines style and separator for each heading level, separated by | (pipe). Each token is a style (A, I, 1, a, aa) followed by an optional separator (. or )). The last token repeats for deeper levels. Leave empty to use legacy mode. Examples: "A.|I.|1.|a)|aa)" for German legal style, "1.|1." for plain numbers.')
+      .setDesc('Defines the style and trailing separator for each heading level, separated by | (pipe). For example: "A.|I.|1.|a)|aa)|(1)" for legal outline or "1.|1." for standard numbering. The closing bracket in styles like (1), (a), and (aa) is part of the style itself, not a second separator. Leave empty to use legacy mode.')
       .addText(text => text
-        .setPlaceholder('e.g. A.|I.|1.|a)|aa)')
+        .setPlaceholder('e.g. A.|I.|1.|a)|aa)|(1)')
         .setValue((() => {
           const { styleLevels, separatorLevels } = this.plugin.settings
           if (!styleLevels || styleLevels.length === 0) return ''
@@ -190,6 +190,13 @@ class NumberHeadingsPluginSettingTab extends PluginSettingTab {
             const styles: NumberingStyle[] = []
             const seps: string[] = []
             for (const config of levelConfigs) {
+              const parenthesizedStyle = config.startsWith('(') && config.endsWith(')') && config.length > 2
+              if (parenthesizedStyle && isValidNumberingStyleString(config)) {
+                styles.push(config as NumberingStyle)
+                seps.push('')
+                continue
+              }
+
               const lastChar = config.slice(-1)
               const sep = (lastChar === '.' || lastChar === ')' || lastChar === ':' || lastChar === '-' || lastChar === '—') ? lastChar : ''
               const style = sep ? config.slice(0, -1) : config
@@ -219,8 +226,8 @@ class NumberHeadingsPluginSettingTab extends PluginSettingTab {
         }))
 
     new Setting(containerEl)
-      .setName('Style for level 1 headings (legacy, ignored when per-level style is set)')
-      .setDesc('Defines the numbering style for level one headings. Valid values are 1 (numbers), A (uppercase letters), a (lowercase letters), or I (Roman numerals).')
+      .setName('Style for the first heading level (legacy mode)')
+      .setDesc('Legacy mode is kept for compatibility: it uses one style for the first heading level and reuses the same style for all deeper levels. This is simpler but less flexible than per-level numbering. Valid values are 1, A, a, aa, I, or the same styles wrapped as (1), (a), (aa).')
       .addText(text => text
         .setValue(this.plugin.settings.styleLevel1)
         .onChange(async (value) => {
@@ -229,8 +236,8 @@ class NumberHeadingsPluginSettingTab extends PluginSettingTab {
         }))
 
     new Setting(containerEl)
-      .setName('Style for lower level headings (legacy, ignored when per-level style is set)')
-      .setDesc('Defines the numbering style for headings below level one. Valid values are 1 (numbers), A (uppercase letters), a (lowercase letters), or I (Roman numerals).')
+      .setName('Style for deeper headings (legacy mode)')
+      .setDesc('Legacy mode reuses this style for every deeper heading level. The closing bracket in (1), (a), and (aa) is part of the style, not a separate separator.')
       .addText(text => text
         .setValue(this.plugin.settings.styleLevelOther)
         .onChange(async (value) => {

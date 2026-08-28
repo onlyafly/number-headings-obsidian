@@ -1,6 +1,6 @@
 # Number Headings Plugin for Obsidian
 
-Add numbering to headings in an outline style. Examples include `1.1.2`, `A.I.1`, or `A.|I.|1.|a)|aa)` depending on your preferred format.
+Add numbering to headings in an outline style. Examples include `1.1.2`, `A.I.1`, or `A.|I.|1.|a)|aa)|(1)|(a)|(aa)` depending on your preferred format.
 
 ## How to install
 
@@ -34,8 +34,8 @@ Open **Settings → Number Headings** to configure the plugin for all documents.
 | Setting | Description |
 | --- | --- |
 | **Per-level numbering style** | Style and separator for each heading level, pipe-separated (e.g. `A.\|I.\|1.\|a)\|aa)`). Recommended — when set, this overrides all three legacy style/separator fields below. |
-| **First heading level** | Heading level at which numbering starts (1–6). |
-| **Maximum heading level** | Deepest heading level that is numbered (1–6). |
+| **First heading level** | Heading level at which numbering starts (1–8). |
+| **Maximum heading level** | Deepest heading level that is numbered (1–8). |
 | **Start numbering at** | Initial value for the top-level counter (e.g. `1`, `A`, `i`). |
 | **Skip top heading level** | When enabled, level 1 headings are not numbered. |
 | **Automatic numbering** | When enabled, headings are re-numbered automatically on every document change. |
@@ -46,9 +46,9 @@ Open **Settings → Number Headings** to configure the plugin for all documents.
 
 | Setting | Description |
 | --- | --- |
-| **Style for level 1 headings** | Numbering style for the top-level heading: `1`, `A`, `a`, `aa`, or `I`. |
-| **Style for lower level headings** | Numbering style for all deeper headings: `1`, `A`, `a`, `aa`, or `I`. |
-| **Separator style** | Symbol between the number and the heading text: *(none)*, `.`, `:`, `-`, `—`, `)` — optionally preceded by a space. In the per-level format, separators are embedded directly in each level token and this setting is ignored. |
+| **Style for the first heading level** | Compatibility mode: the first heading level uses this style, and the same style is reused for every deeper heading level. This is simpler but less flexible than per-level numbering. Valid values are `1`, `A`, `a`, `aa`, `I`, or the same styles wrapped as `(1)`, `(a)`, `(aa)`. |
+| **Style for deeper headings** | Same style reused for every heading below the first one. |
+| **Separator style** | Trailing punctuation after the number or letter: *(none)*, `.`, `:`, `-`, `—`, `)`. In the per-level format, the separator is part of each token and this setting is ignored. The closing bracket in wrapped styles like `(1)` and `(a)` is part of the style itself, not a separate separator. |
 
 The global settings apply to every document that does not have its own front matter configuration (see below).
 
@@ -60,7 +60,7 @@ Add a `number headings` key to the document's YAML front matter. The value is a 
 
 ```yaml
 ---
-number headings: first-level 1, max 6, A.|I.|1.|a)|aa)
+number headings: first-level 1, max 8, A.|I.|1.|a)|aa)|(1)|(a)|(aa)
 ---
 ```
 
@@ -70,8 +70,8 @@ number headings: first-level 1, max 6, A.|I.|1.|a)|aa)
 | --- | --- | --- |
 | `off` | `off` | Disable numbering entirely for this document |
 | `auto` | `auto` | Re-number automatically whenever the document is modified |
-| `first-level N` | `first-level 2` | Start numbering at heading level N (1–6) |
-| `max N` | `max 4` | Stop numbering below heading level N (1–6) |
+| `first-level N` | `first-level 2` | Start numbering at heading level N (1–8) |
+| `max N` | `max 4` | Stop numbering below heading level N (1–8) |
 | `start-at VALUE` | `start-at 3` | Start the top-level counter at a specific value (e.g. `1`, `A`, `i`) |
 | `contents ^id` | `contents ^toc` | Block-ID of the heading that contains the table of contents |
 | `skip ^id` | `skip ^nosection` | Block-ID of a heading that should not be numbered |
@@ -104,22 +104,29 @@ Each segment consists of a numbering style immediately followed by its separator
 | Numbering style | Meaning |
 | --- | --- |
 | `1` | Arabic numerals (1, 2, 3 …) |
+| `(1)` | Parenthesized Arabic numerals for legal-outline styles (e.g. `(1)`, `(2)`) |
 | `A` | Uppercase letters (A, B, C …) |
 | `a` | Lowercase letters (a, b, c …) |
 | `aa` | Double lowercase letters (aa, bb, cc …) |
 | `I` | Roman numerals (I, II, III …) |
+| `(a)` | Parenthesized lowercase letters for legal-outline styles |
+| `(aa)` | Parenthesized double lowercase letters for legal-outline styles |
 
-Supported separators: *(none)*, `.`, ` .`, `:`, ` :`, `-`, ` -`, `—`, ` —`, `)`, ` )`
+Supported separators: *(none)*, `.`, `:`, `-`, `—`, `)`.
+
+For compatibility, the parser still accepts some legacy inputs with a leading space such as ` )` or ` :`, but those are not separate separator types — the separator is still `)` or `:`. Wrapped forms like `(1)`, `(a)`, and `(aa)` are treated as alternative display forms of the same style, not as a separate separator concept.
 
 Prefix a `_|` to skip the first heading level (same effect as `_` in the simple format).
 
+> Future extension: the current grammar is intentionally simple: a style token plus an optional trailing separator. More complex patterns such as `Section 1 -` or `Abschnitt A` would require a separate syntax and are not part of the current model.
+
 ### Example: German legal outline (Deutsche juristische Gliederung)
 
-German legal writing uses a specific outline scheme: capital letters → Roman numerals → Arabic numerals → lowercase letters → double lowercase letters. The correct configuration is:
+German legal writing uses a specific outline scheme: capital letters → Roman numerals → Arabic numerals → lowercase letters → double lowercase letters → parenthesized numbers/letters. The correct configuration is:
 
 ```yaml
 ---
-number headings: first-level 1, max 6, A.|I.|1.|a)|aa)
+number headings: first-level 1, max 8, A.|I.|1.|a)|aa)|(1)|(a)|(aa)
 ---
 ```
 
@@ -131,6 +138,9 @@ This produces the following heading numbering:
 ### 1.        ← Heading level 3
 #### a)       ← Heading level 4
 ##### aa)     ← Heading level 5
+###### (1)    ← Heading level 6
+###### (a)    ← Heading level 7
+###### (aa)   ← Heading level 8
 ```
 
 ### Legacy front matter keys (backwards-compatible)
