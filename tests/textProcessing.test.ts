@@ -1,7 +1,7 @@
 import { DEFAULT_SETTINGS, NumberHeadingsPluginSettings } from '../src/settingsTypes'
 import { SupportFlags, findRangeInHeaderString, updateSettingsFromFrontMatterFormatPart } from '../src/textProcessing'
 
-const defaultSupportFlags: SupportFlags = { alphabet: true, roman: true }
+const defaultSupportFlags: SupportFlags = { alphabet: true, alphabetLower: false, roman: true }
 
 describe('heading prefix range finding', () => {
   test('basic', () => {
@@ -30,11 +30,11 @@ describe('heading prefix range finding', () => {
     expect(findRangeInHeaderString('# XXI.67.C - Foo bar', 42, defaultSupportFlags)?.to.ch).toBe(13)
   })
   test('do not support roman', () => {
-    expect(findRangeInHeaderString('# I am the very model', 42, { roman: false, alphabet: true })?.to.ch).toBe(4)
-    expect(findRangeInHeaderString('# I am the very model', 42, { roman: false, alphabet: false })?.to.ch).toBe(2)
-    expect(findRangeInHeaderString('# I am the very model', 42, { roman: true, alphabet: true })?.to.ch).toBe(4)
-    expect(findRangeInHeaderString('# XV am the very model', 42, { roman: true, alphabet: true })?.to.ch).toBe(5)
-    expect(findRangeInHeaderString('# XV am the very model', 42, { roman: false, alphabet: true })?.to.ch).toBe(2)
+    expect(findRangeInHeaderString('# I am the very model', 42, { roman: false, alphabet: true, alphabetLower: false })?.to.ch).toBe(4)
+    expect(findRangeInHeaderString('# I am the very model', 42, { roman: false, alphabet: false, alphabetLower: false })?.to.ch).toBe(2)
+    expect(findRangeInHeaderString('# I am the very model', 42, { roman: true, alphabet: true, alphabetLower: false })?.to.ch).toBe(4)
+    expect(findRangeInHeaderString('# XV am the very model', 42, { roman: true, alphabet: true, alphabetLower: false })?.to.ch).toBe(5)
+    expect(findRangeInHeaderString('# XV am the very model', 42, { roman: false, alphabet: true, alphabetLower: false })?.to.ch).toBe(2)
   })
   test('right parens as separator', () => {
     expect(findRangeInHeaderString('# 4) Foo bar', 42, defaultSupportFlags)?.to.ch).toBe(5)
@@ -136,5 +136,49 @@ describe('updateSettingsFromFrontMatterFormatPart', () => {
     expect(s.separator).toBe(')')
     expect(s.styleLevel1).toBe('A')
     expect(s.styleLevelOther).toBe('I')
+  })
+  test('per-level german legal A.I.1.a', () => {
+    const s = updateSettingsFromFrontMatterFormatPart('A.I.1.a', createBasicSettings())
+    expect(s.skipTopLevel).toBe(false)
+    expect(s.separator).toBe('')
+    expect(s.styleLevel1).toBe('A')
+    expect(s.styleLevelOther).toBe('a')
+    expect(s.styleLevels).toEqual(['A', 'I', '1', 'a'])
+  })
+  test('per-level with separator A.I.1.a.', () => {
+    const s = updateSettingsFromFrontMatterFormatPart('A.I.1.a.', createBasicSettings())
+    expect(s.separator).toBe('.')
+    expect(s.styleLevels).toEqual(['A', 'I', '1', 'a'])
+  })
+  test('per-level with skip top level _.I.1.a', () => {
+    const s = updateSettingsFromFrontMatterFormatPart('_.I.1.a', createBasicSettings())
+    expect(s.skipTopLevel).toBe(true)
+    expect(s.styleLevels).toEqual(['I', '1', 'a'])
+    expect(s.styleLevel1).toBe('I')
+    expect(s.styleLevelOther).toBe('a')
+  })
+  test('new pipe format A.|I.|1.|a)|aa)', () => {
+    const s = updateSettingsFromFrontMatterFormatPart('A.|I.|1.|a)|aa)', createBasicSettings())
+    expect(s.skipTopLevel).toBe(false)
+    expect(s.styleLevels).toEqual(['A', 'I', '1', 'a', 'aa'])
+    expect(s.separatorLevels).toEqual(['.', '.', '.', ')', ')'])
+    expect(s.styleLevel1).toBe('A')
+    expect(s.styleLevelOther).toBe('aa')
+    expect(s.separator).toBe('.')
+  })
+  test('new pipe format with skip top level _|A.|I.', () => {
+    const s = updateSettingsFromFrontMatterFormatPart('_|A.|I.', createBasicSettings())
+    expect(s.skipTopLevel).toBe(true)
+    expect(s.styleLevels).toEqual(['A', 'I'])
+    expect(s.separatorLevels).toEqual(['.', '.'])
+  })
+  test('new pipe format with parenthesized legal style levels', () => {
+    const s = updateSettingsFromFrontMatterFormatPart('A.|I.|1.|a)|aa)|(1)', createBasicSettings())
+    expect(s.skipTopLevel).toBe(false)
+    expect(s.styleLevels).toEqual(['A', 'I', '1', 'a', 'aa', '(1)'])
+    expect(s.separatorLevels).toEqual(['.', '.', '.', ')', ')', ''])
+    expect(s.styleLevel1).toBe('A')
+    expect(s.styleLevelOther).toBe('(1)')
+    expect(s.separator).toBe('.')
   })
 })

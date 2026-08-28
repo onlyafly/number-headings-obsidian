@@ -105,7 +105,7 @@ export const getFrontMatterSettingsOrAlternative = (
     const autoEntry = parseFrontMatterEntry(frontmatter, 'number-headings-auto') ?? parseFrontMatterEntry(frontmatter, 'header-numbering-auto')
     const auto = isValidFlag(autoEntry) ? autoEntry : alternativeSettings.auto
 
-    return { ...alternativeSettings, skipTopLevel, maxLevel, styleLevel1, styleLevelOther, auto }
+    return { ...alternativeSettings, skipTopLevel, maxLevel, styleLevel1, styleLevelOther, styleLevels: [], separatorLevels: [], auto }
   } else {
     return alternativeSettings
   }
@@ -120,8 +120,19 @@ function settingsToCompactFrontMatterValue(settings: NumberHeadingsPluginSetting
   const contentsPart = settings.contents && settings.contents.length > 0 ? `contents ${settings.contents}, ` : ''
   const skipHeadingsPart = settings.skipHeadings && settings.skipHeadings.length > 0 ? `skip ${settings.skipHeadings}, ` : ''
   const skipTopLevelString = settings.skipTopLevel ? '_.' : ''
-  const stylePart = `${skipTopLevelString}${settings.styleLevel1}.${settings.styleLevelOther}${settings.separator}`
   const startAtPart = settings.startAt !== '' ? `start-at ${settings.startAt}, ` : ''
+
+  let stylePart: string
+  if (settings.styleLevels && settings.styleLevels.length >= 1 && settings.separatorLevels && settings.separatorLevels.length >= 1) {
+    // Serialize per-level styles with per-level separators: e.g. "A.|I.|1.|a)|aa)"
+    stylePart = `${skipTopLevelString}${settings.styleLevels.map((s, i) => s + (settings.separatorLevels[i] ?? '')).join('|')}`
+  } else if (settings.styleLevels && settings.styleLevels.length >= 2) {
+    // Serialize per-level styles without per-level separators (legacy dot format): e.g. "A.I.1.a"
+    stylePart = `${skipTopLevelString}${settings.styleLevels.join('.')}${settings.separator}`
+  } else {
+    stylePart = `${skipTopLevelString}${settings.styleLevel1}.${settings.styleLevelOther}${settings.separator}`
+  }
+
   return autoPart + firstLevelPart + maxPart + contentsPart + skipHeadingsPart + startAtPart + stylePart
 }
 

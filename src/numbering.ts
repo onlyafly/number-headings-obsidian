@@ -1,8 +1,26 @@
 import { Editor, EditorChange, EditorRange, HeadingCache } from 'obsidian'
 import { ViewInfo } from './activeViewHelpers'
-import { NumberingToken, firstNumberingTokenInStyle, makeNumberingString, nextNumberingToken, startAtOrZerothInStyle } from './numberingTokens'
+import { NumberingStyle, NumberingToken, firstNumberingTokenInStyle, makeSingleTokenNumberingString, makeNumberingString, nextNumberingToken, startAtOrZerothInStyle } from './numberingTokens'
 import { NumberHeadingsPluginSettings, isNonEmptyBlockId } from './settingsTypes'
 import { SupportFlags, createSupportFlagsFromSettings, findRangeInHeaderString } from './textProcessing'
+
+/** Returns the NumberingStyle configured for a given heading level (1-based). */
+function getStyleForLevel(settings: NumberHeadingsPluginSettings, level: number): NumberingStyle {
+  if (settings.styleLevels && settings.styleLevels.length > 0) {
+    const idx = Math.min(level - 1, settings.styleLevels.length - 1)
+    return settings.styleLevels[idx]
+  }
+  return level === 1 ? settings.styleLevel1 : settings.styleLevelOther
+}
+
+/** Returns the separator configured for a given heading level (1-based). */
+function getSeparatorForLevel(settings: NumberHeadingsPluginSettings, level: number): string {
+  if (settings.separatorLevels && settings.separatorLevels.length > 0) {
+    const idx = Math.min(level - 1, settings.separatorLevels.length - 1)
+    return settings.separatorLevels[idx]
+  }
+  return settings.separator
+}
 
 const TOC_LIST_ITEM_BULLET = '-'
 
@@ -76,11 +94,13 @@ export const updateHeadingNumbering = (
   if (!viewInfo) return
   const headings = viewInfo.data.headings ?? []
   const editor = viewInfo.editor
-  const supportFlags = createSupportFlagsFromSettings(settings.styleLevel1, settings.styleLevelOther)
+  const supportFlags = createSupportFlagsFromSettings(settings.styleLevel1, settings.styleLevelOther, settings.styleLevels)
 
   let previousLevel = 1
 
-  let numberingStack: NumberingToken[] = [startAtOrZerothInStyle(settings.startAt, settings.styleLevel1)]
+  // Determine the effective first numbered heading level, which sets the initial stack style
+  const effectiveFirstLevel = settings.firstLevel > 1 ? settings.firstLevel : (settings.skipTopLevel ? 2 : 1)
+  let numberingStack: NumberingToken[] = [startAtOrZerothInStyle(settings.startAt, getStyleForLevel(settings, effectiveFirstLevel))]
 
   if (settings.firstLevel > 1) {
     previousLevel = settings.firstLevel
@@ -101,7 +121,7 @@ export const updateHeadingNumbering = (
       // Note: This leaves headings as they are, allowing people to have numbers at the start of
       // ignored headings.
 
-      numberingStack = [startAtOrZerothInStyle(settings.startAt, settings.styleLevel1)]
+      numberingStack = [startAtOrZerothInStyle(settings.startAt, getStyleForLevel(settings, effectiveFirstLevel))]
 
       if (settings.firstLevel > 1) {
         previousLevel = settings.firstLevel
@@ -134,7 +154,7 @@ export const updateHeadingNumbering = (
       }
     } else if (level > previousLevel) {
       for (let i = previousLevel; i < level; i++) {
-        numberingStack.push(firstNumberingTokenInStyle(settings.styleLevelOther))
+        numberingStack.push(firstNumberingTokenInStyle(getStyleForLevel(settings, i + 1)))
       }
     }
 
@@ -151,8 +171,22 @@ export const updateHeadingNumbering = (
     if (prefixRange === undefined) return
     const headingHashString = makeHeadingHashString(editor, heading)
     if (headingHashString === undefined) return
-    const prefixString = makeNumberingString(numberingStack)
-    replaceRangeEconomically(editor, changes, prefixRange, headingHashString + prefixString + settings.separator + ' ')
+
+    let prefixString: string
+    let sep: string
+    if (settings.styleLevels && settings.styleLevels.length > 0) {
+      // Non-cumulative mode: each heading shows only its own level's token
+      const currentToken = numberingStack[numberingStack.length - 1]
+      const currentStyle = getStyleForLevel(settings, level)
+      prefixString = makeSingleTokenNumberingString(currentToken, currentStyle)
+      sep = getSeparatorForLevel(settings, level)
+    } else {
+      // Legacy cumulative mode: concatenate all levels (e.g. 1.2.3)
+      prefixString = makeNumberingString(numberingStack)
+      sep = settings.separator
+    }
+
+    replaceRangeEconomically(editor, changes, prefixRange, headingHashString + prefixString + sep + ' ')
   }
 
   // Execute the transaction to make all the changes at once
@@ -271,7 +305,7 @@ export const removeHeadingNumbering = (
   const changes: EditorChange[] = []
 
   for (const heading of headings) {
-    const prefixRange = findHeadingPrefixRange(editor, heading, { alphabet: true, roman: true })
+    const prefixRange = findHeadingPrefixRange(editor, heading, { alphabet: true, alphabetLower: true, roman: true })
     if (prefixRange === undefined) return
     const headingHashString = makeHeadingHashString(editor, heading)
     if (headingHashString === undefined) return
