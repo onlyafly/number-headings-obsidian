@@ -29,6 +29,14 @@ You can also assign the commands to hotkeys for easy usage.
 
 See the settings page for the plugin for detailed instructions on the various settings you can use with the plugin.
 
+## Colored heading numbers
+
+Generated heading numbers are highlighted in blue in both Live Preview and Reading view. The Markdown remains plain text, so numbering continues to work with other editors and export tools.
+
+Themes and CSS snippets can override the color with the `--number-headings-number-color` CSS variable.
+
+When automatic numbering is enabled, headings are re-numbered shortly after editor changes instead of waiting for the previous periodic refresh.
+
 ## Version History
 
 ### 1.16.0 (Oct 3, 2023)

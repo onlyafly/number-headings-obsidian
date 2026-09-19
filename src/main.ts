@@ -1,6 +1,7 @@
 import { App, Plugin, PluginSettingTab, Setting } from 'obsidian'
 import { getViewInfo, isViewActive } from './activeViewHelpers'
 import { getFrontMatterSettingsOrAlternative, saveSettingsToFrontMatter } from './frontMatter'
+import { createHeadingNumberDecorationExtension, decorateRenderedHeadingNumbers } from './headingNumberDecorations'
 import { showNumberingDoneMessage } from './messages'
 import { removeHeadingNumbering, updateHeadingNumbering, updateTableOfContents } from './numbering'
 import { NumberingStyle } from './numberingTokens'
@@ -225,12 +226,24 @@ class NumberHeadingsPluginSettingTab extends PluginSettingTab {
 
 export default class NumberHeadingsPlugin extends Plugin {
   settings!: NumberHeadingsPluginSettings
+  private automaticNumberingTimer: number | undefined
+  private automaticTocTimer: number | undefined
 
   async onload(): Promise<void> {
     // eslint-disable-next-line no-console
     console.info('Loading Number Headings Plugin, version ' + this.manifest.version)
 
     await this.loadSettings()
+
+    this.registerEditorExtension(createHeadingNumberDecorationExtension())
+    this.registerMarkdownPostProcessor(element => decorateRenderedHeadingNumbers(element))
+
+    this.registerEvent(this.app.workspace.on('editor-change', () => {
+      this.scheduleAutomaticNumbering()
+    }))
+    this.registerEvent(this.app.workspace.on('file-open', () => {
+      this.scheduleAutomaticNumbering()
+    }))
 
     this.addCommand({
       id: 'number-headings-with-options',
@@ -315,8 +328,15 @@ export default class NumberHeadingsPlugin extends Plugin {
     })
 
     this.addSettingTab(new NumberHeadingsPluginSettingTab(this.app, this))
+  }
 
-    this.registerInterval(window.setInterval(() => {
+  private scheduleAutomaticNumbering(): void {
+    if (this.automaticNumberingTimer !== undefined) {
+      window.clearTimeout(this.automaticNumberingTimer)
+    }
+
+    this.automaticNumberingTimer = window.setTimeout(() => {
+      this.automaticNumberingTimer = undefined
       const viewInfo = getViewInfo(this.app)
       if (viewInfo) {
         const settings = getFrontMatterSettingsOrAlternative(viewInfo.data, this.settings)
@@ -325,16 +345,19 @@ export default class NumberHeadingsPlugin extends Plugin {
 
         if (settings.auto) {
           updateHeadingNumbering(viewInfo, settings)
-          setTimeout(() => {
-            // HACK: This must happen after a timeout so that there is time for the editor transaction to complete
+          if (this.automaticTocTimer !== undefined) {
+            window.clearTimeout(this.automaticTocTimer)
+          }
+          this.automaticTocTimer = window.setTimeout(() => {
+            this.automaticTocTimer = undefined
             const postNumberingViewInfo = getViewInfo(this.app)
             updateTableOfContents(postNumberingViewInfo, settings)
-          }, 3000)
+          }, 500)
           // eslint-disable-next-line no-console
           console.log('Number Headings Plugin: Automatically numbered document')
         }
       }
-    }, 10 * 1000))
+    }, 300)
   }
 
   async loadSettings(): Promise<void> {

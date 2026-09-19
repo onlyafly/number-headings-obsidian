@@ -6,3 +6,7 @@ div.number-headings-question {
   font-weight: bold;
   margin-bottom: 10px;
 }
+
+.number-headings-number {
+  color: var(--number-headings-number-color, #3370ff);
+}

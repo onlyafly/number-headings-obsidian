@@ -1,5 +1,5 @@
 import { DEFAULT_SETTINGS, NumberHeadingsPluginSettings } from '../src/settingsTypes'
-import { SupportFlags, findRangeInHeaderString, updateSettingsFromFrontMatterFormatPart } from '../src/textProcessing'
+import { SupportFlags, findNumberingRangeInHeadingLine, findNumberingRangeInRenderedHeading, findRangeInHeaderString, updateSettingsFromFrontMatterFormatPart } from '../src/textProcessing'
 
 const defaultSupportFlags: SupportFlags = { alphabet: true, roman: true }
 
@@ -39,6 +39,24 @@ describe('heading prefix range finding', () => {
   test('right parens as separator', () => {
     expect(findRangeInHeaderString('# 4) Foo bar', 42, defaultSupportFlags)?.to.ch).toBe(5)
     expect(findRangeInHeaderString('# 4 ) Foo bar', 42, defaultSupportFlags)?.to.ch).toBe(6)
+  })
+})
+
+describe('heading numbering range finding', () => {
+  test('finds only the number and separator in Markdown headings', () => {
+    expect(findNumberingRangeInHeadingLine('# 1. Foo', defaultSupportFlags)).toEqual({ from: 2, to: 4 })
+    expect(findNumberingRangeInHeadingLine('  ### A.2 — Foo', defaultSupportFlags)).toEqual({ from: 6, to: 11 })
+    expect(findNumberingRangeInHeadingLine('###### IV.B.3) Foo', defaultSupportFlags)).toEqual({ from: 7, to: 14 })
+  })
+
+  test('does not treat unnumbered headings as numbered', () => {
+    expect(findNumberingRangeInHeadingLine('# Foo', defaultSupportFlags)).toBeUndefined()
+    expect(findNumberingRangeInHeadingLine('Not a heading 1. Foo', defaultSupportFlags)).toBeUndefined()
+  })
+
+  test('finds numbering at the start of rendered headings', () => {
+    expect(findNumberingRangeInRenderedHeading('1.2.3 Results', defaultSupportFlags)).toEqual({ from: 0, to: 5 })
+    expect(findNumberingRangeInRenderedHeading('B.4: Results', defaultSupportFlags)).toEqual({ from: 0, to: 4 })
   })
 })
 

@@ -7,6 +7,11 @@ export type SupportFlags = {
   roman: boolean,
 }
 
+export type TextRange = {
+  from: number,
+  to: number,
+}
+
 export function createSupportFlagsFromSettings(styleLevel1: string, styleLevelOther: string): SupportFlags {
   return {
     alphabet: styleLevel1 === 'A' || styleLevelOther === 'A',
@@ -32,6 +37,34 @@ function getRegexForHeaderString(flags: SupportFlags): RegExp {
   }
 
   throw new Error('Unexpected combination of support flags')
+}
+
+function getNumberingTokenPattern(flags: SupportFlags): string {
+  const patterns = ['[0-9]+']
+  if (flags.roman) patterns.push('[IVXLCDM]+')
+  if (flags.alphabet) patterns.push('[A-Z]')
+  return `(?:${patterns.join('|')})`
+}
+
+function findNumberingRange(text: string, prefixPattern: string, flags: SupportFlags): TextRange | undefined {
+  const tokenPattern = getNumberingTokenPattern(flags)
+  const regex = new RegExp(`^${prefixPattern}(${tokenPattern}(?:\\.${tokenPattern})*(?:\\s?[)—:.-])?)(?=\\s+)`)
+  const match = regex.exec(text)
+  const numbering = match?.[1]
+  if (!match || !numbering) return undefined
+
+  const from = match[0].indexOf(numbering)
+  return { from, to: from + numbering.length }
+}
+
+// Find only the generated numbering inside a Markdown ATX heading, excluding hashes and spaces.
+export function findNumberingRangeInHeadingLine(lineText: string, flags: SupportFlags): TextRange | undefined {
+  return findNumberingRange(lineText, '\\s{0,4}#{1,6}\\s+', flags)
+}
+
+// Find generated numbering at the start of a rendered heading's text content.
+export function findNumberingRangeInRenderedHeading(text: string, flags: SupportFlags): TextRange | undefined {
+  return findNumberingRange(text, '', flags)
 }
 
 // Find the range of the heading prefix, including the space after any numbering, but not the heading text
