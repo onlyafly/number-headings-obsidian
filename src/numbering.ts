@@ -1,5 +1,6 @@
-import { Editor, EditorChange, EditorRange, HeadingCache } from 'obsidian'
+import { App, Editor, EditorChange, EditorRange, HeadingCache } from 'obsidian'
 import { ViewInfo } from './activeViewHelpers'
+import { addEditorReferenceChanges, HeadingRename, prepareReferenceUpdates } from './headingReferences'
 import { NumberingToken, firstNumberingTokenInStyle, makeNumberingString, nextNumberingToken, startAtOrZerothInStyle } from './numberingTokens'
 import { NumberHeadingsPluginSettings, isNonEmptyBlockId } from './settingsTypes'
 import { SupportFlags, createSupportFlagsFromSettings, findRangeInHeaderString } from './textProcessing'
@@ -70,6 +71,7 @@ function replaceRangeEconomically(editor: Editor, changes: EditorChange[], range
 }
 
 export const updateHeadingNumbering = (
+  app: App,
   viewInfo: ViewInfo | undefined,
   settings: NumberHeadingsPluginSettings
 ): void => {
@@ -89,8 +91,9 @@ export const updateHeadingNumbering = (
   }
 
   const changes: EditorChange[] = []
+  const renames: HeadingRename[] = headings.map(heading => ({ oldHeading: heading.heading, newHeading: heading.heading }))
 
-  for (const heading of headings) {
+  for (const [index, heading] of headings.entries()) {
     // Update the numbering stack based on the level and previous level
 
     const level = heading.level
@@ -152,16 +155,30 @@ export const updateHeadingNumbering = (
     const headingHashString = makeHeadingHashString(editor, heading)
     if (headingHashString === undefined) return
     const prefixString = makeNumberingString(numberingStack)
-    replaceRangeEconomically(editor, changes, prefixRange, headingHashString + prefixString + settings.separator + ' ')
+    const replacementPrefix = headingHashString + prefixString + settings.separator + ' '
+    if (editor.getRange(prefixRange.from, prefixRange.to) !== replacementPrefix) {
+      const remainingText = editor.getLine(heading.position.start.line).slice(prefixRange.to.ch)
+      renames[index].newHeading = (prefixString + settings.separator + ' ' + remainingText).trim()
+    }
+    replaceRangeEconomically(editor, changes, prefixRange, replacementPrefix)
   }
 
   // Execute the transaction to make all the changes at once
   if (changes.length > 0) {
+    const file = viewInfo.activeView.file
+    const references = file && prepareReferenceUpdates(app, file, renames)
+    if (references) addEditorReferenceChanges(editor, changes, references.localEdits)
     // eslint-disable-next-line no-console
     console.log('Number Headings Plugin: Applying headings numbering changes:', changes.length)
     editor.transaction({
       changes: changes
     })
+    if (references) {
+      references.updateOtherFiles().catch(error => {
+        // eslint-disable-next-line no-console
+        console.error('Number Headings Plugin: Could not update heading references:', error)
+      })
+    }
   }
 }
 
@@ -262,6 +279,7 @@ export const updateTableOfContents = (
 }
 
 export const removeHeadingNumbering = (
+  app: App,
   viewInfo: ViewInfo | undefined
 ): void => {
   if (!viewInfo) return
@@ -269,18 +287,31 @@ export const removeHeadingNumbering = (
   const editor = viewInfo.editor
 
   const changes: EditorChange[] = []
+  const renames: HeadingRename[] = headings.map(heading => ({ oldHeading: heading.heading, newHeading: heading.heading }))
 
-  for (const heading of headings) {
+  for (const [index, heading] of headings.entries()) {
     const prefixRange = findHeadingPrefixRange(editor, heading, { alphabet: true, roman: true })
     if (prefixRange === undefined) return
     const headingHashString = makeHeadingHashString(editor, heading)
     if (headingHashString === undefined) return
+    if (editor.getRange(prefixRange.from, prefixRange.to) !== headingHashString + ' ') {
+      renames[index].newHeading = editor.getLine(heading.position.start.line).slice(prefixRange.to.ch).trim()
+    }
     replaceRangeEconomically(editor, changes, prefixRange, headingHashString + ' ')
   }
 
   if (changes.length > 0) {
+    const file = viewInfo.activeView.file
+    const references = file && prepareReferenceUpdates(app, file, renames)
+    if (references) addEditorReferenceChanges(editor, changes, references.localEdits)
     editor.transaction({
       changes: changes
     })
+    if (references) {
+      references.updateOtherFiles().catch(error => {
+        // eslint-disable-next-line no-console
+        console.error('Number Headings Plugin: Could not update heading references:', error)
+      })
+    }
   }
 }
