@@ -243,7 +243,7 @@ export default class NumberHeadingsPlugin extends Plugin {
           const settings = getFrontMatterSettingsOrAlternative(viewInfo.data, this.settings)
           if (settings.off) return false
 
-          updateHeadingNumbering(viewInfo, settings)
+          updateHeadingNumbering(this.app, viewInfo, settings)
           setTimeout(() => {
             // HACK: This must happen after a timeout so that there is time for the editor transaction to complete
             const postNumberingViewInfo = getViewInfo(this.app)
@@ -268,7 +268,7 @@ export default class NumberHeadingsPlugin extends Plugin {
           const settings = getFrontMatterSettingsOrAlternative(viewInfo.data, this.settings)
           if (settings.off) return false
 
-          updateHeadingNumbering(viewInfo, settings)
+          updateHeadingNumbering(this.app, viewInfo, settings)
           setTimeout(() => {
             // HACK: This must happen after a timeout so that there is time for the editor transaction to complete
             const postNumberingViewInfo = getViewInfo(this.app)
@@ -291,7 +291,7 @@ export default class NumberHeadingsPlugin extends Plugin {
         if (checking) return isViewActive(this.app)
 
         const viewInfo = getViewInfo(this.app)
-        removeHeadingNumbering(viewInfo)
+        removeHeadingNumbering(this.app, viewInfo)
 
         return true
       }
@@ -324,7 +324,7 @@ export default class NumberHeadingsPlugin extends Plugin {
         if (settings.off) return
 
         if (settings.auto) {
-          updateHeadingNumbering(viewInfo, settings)
+          updateHeadingNumbering(this.app, viewInfo, settings)
           setTimeout(() => {
             // HACK: This must happen after a timeout so that there is time for the editor transaction to complete
             const postNumberingViewInfo = getViewInfo(this.app)

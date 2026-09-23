@@ -25,6 +25,8 @@ To use this plugin:
 | Remove numbering from all headings in document     | None by default |
 | Save settings to front matter                      | None by default |
 
+Numbering and removing numbers update heading links and embeds in this note and in other notes, including Markdown links. References to duplicate heading names or nested heading paths are left unchanged to avoid guessing which heading they mean.
+
 You can also assign the commands to hotkeys for easy usage.
 
 See the settings page for the plugin for detailed instructions on the various settings you can use with the plugin.
